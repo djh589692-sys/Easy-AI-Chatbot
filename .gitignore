@@ -1,0 +1,36 @@
+# 虚拟环境
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Python 编译文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pyw
+.pytest_cache/
+
+# 日志文件
+*.log
+
+# 临时文件
+*.tmp
+*.temp
+
+# Streamlit
+.streamlit/
+.cache/
+
+# 环境变量
+.env
+.env.local
+.env.*
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
