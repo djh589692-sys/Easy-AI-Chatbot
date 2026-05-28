@@ -225,7 +225,10 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         render_message(message)
 
-# ── 文件上传区（聊天框上方） ──
+# ── 聊天输入 ──
+user_input = st.chat_input("输入问题，或上传文件后提问...")
+
+# ── 文件上传区（聊天框下方） ──
 st.markdown("#### 📎 上传文件（可选）")
 
 uploaded_file = st.file_uploader(
@@ -273,9 +276,7 @@ if st.session_state.pending_file is not None:
         if pf["type"] == "image":
             st.info("💡 图片分析需要视觉模型，请切换到 deepseek-vl2。")
 
-# ── 聊天输入 ──
-user_input = st.chat_input("输入问题，或上传文件后提问...")
-
+# ── 处理用户输入 ──
 if user_input:
     pf = st.session_state.pending_file
 
