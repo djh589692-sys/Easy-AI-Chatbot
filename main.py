@@ -156,13 +156,6 @@ with st.sidebar:
     st.markdown("### 🗂️ 历史对话")
     search_kw = st.text_input("🔍 搜索历史", placeholder="输入关键词...", label_visibility="collapsed")
 
-    if st.button("＋ 新建对话", use_container_width=True):
-        new_id = create_session(model=model, role=role)
-        st.session_state.current_session_id = new_id
-        st.session_state.messages = []
-        st.session_state.pending_file = None
-        st.rerun()
-
     sessions = search_sessions(search_kw.strip()) if search_kw.strip() else list_sessions(limit=40)
     if search_kw.strip():
         st.caption(f"搜索到 {len(sessions)} 条结果")
@@ -192,17 +185,30 @@ st.title("🤖 My AI Chatbot")
 st.caption("DeepSeek 流式输出 · 持久化历史 · 文件分析版")
 
 if st.session_state.current_session_id is None:
-    st.info("← 点击「新建对话」开始聊天，或从左侧选择历史记录。")
+    st.info("← 从左侧选择历史记录，或点击下方按钮新建聊天。")
+    if st.button("＋ 新建聊天", use_container_width=True):
+        new_id = create_session(model=model, role=role)
+        st.session_state.current_session_id = new_id
+        st.session_state.messages = []
+        st.session_state.pending_file = None
+        st.rerun()
     st.stop()
 
 # 标题行
 current_sessions = [s for s in list_sessions() if s["id"] == st.session_state.current_session_id]
 current_title = current_sessions[0]["title"] if current_sessions else "对话"
 
-col_t, col_r = st.columns([6, 1])
-with col_t:
+col_new, col_title, col_rename = st.columns([1, 6, 1])
+with col_new:
+    if st.button("＋ 新建聊天", use_container_width=True):
+        new_id = create_session(model=model, role=role)
+        st.session_state.current_session_id = new_id
+        st.session_state.messages = []
+        st.session_state.pending_file = None
+        st.rerun()
+with col_title:
     st.subheader(current_title)
-with col_r:
+with col_rename:
     with st.popover("✏️"):
         new_title = st.text_input("新标题", value=current_title, max_chars=60)
         if st.button("保存"):
