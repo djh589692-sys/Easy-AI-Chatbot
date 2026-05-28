@@ -104,6 +104,7 @@ defaults = {
     "system_prompt": ROLE_PRESETS["通用助手"],
     "last_role": "通用助手",
     "pending_file": None,   # 存放当前待发送的文件处理结果
+    "user_input_text": "",  # 用于存储输入框内容
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -225,18 +226,79 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         render_message(message)
 
-# ── 聊天输入 ──
-user_input = st.chat_input("输入问题，或上传文件后提问...")
+# ── 自定义输入区域（输入框 + 上传按钮 + 发送按钮） ──
+st.markdown("""
+<style>
+    .custom-input-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px;
+        background-color: #f8fafc;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+    }
+    .custom-input-container input {
+        flex: 1;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        background-color: white;
+        font-size: 14px;
+        outline: none;
+    }
+    .custom-btn {
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.2s;
+    }
+    .upload-btn {
+        background-color: #e2e8f0;
+        color: #475569;
+    }
+    .upload-btn:hover {
+        background-color: #cbd5e1;
+    }
+    .send-btn {
+        background-color: #0EA5E9;
+        color: white;
+    }
+    .send-btn:hover {
+        background-color: #0284C7;
+    }
+</style>
+""", unsafe_allow_html=True)
 
-# ── 文件上传区（聊天框下方） ──
-st.markdown("#### 📎 上传文件（可选）")
-
-uploaded_file = st.file_uploader(
-    label="支持 PDF、图片、CSV、Excel、代码、文本",
-    type=SUPPORTED_EXTENSIONS,
-    label_visibility="collapsed",
-    key="file_uploader",
-)
+# 创建自定义输入区域
+input_container = st.container()
+with input_container:
+    col_upload, col_input, col_send = st.columns([1, 12, 1])
+    
+    with col_upload:
+        # 使用隐藏的 file_uploader
+        uploaded_file = st.file_uploader(
+            label="上传文件",
+            type=SUPPORTED_EXTENSIONS,
+            label_visibility="collapsed",
+            key="file_uploader",
+            accept_multiple_files=False,
+        )
+        # 显示上传按钮
+        st.markdown('<button class="custom-btn upload-btn">📎</button>', unsafe_allow_html=True)
+    
+    with col_input:
+        user_input = st.text_input(
+            label="输入问题...",
+            label_visibility="collapsed",
+            key="user_input_text",
+            placeholder="输入问题...",
+        )
+    
+    with col_send:
+        send_button = st.button("➤", use_container_width=True)
 
 # 处理新上传的文件
 if uploaded_file is not None:
@@ -277,26 +339,27 @@ if st.session_state.pending_file is not None:
             st.info("💡 图片分析需要视觉模型，请切换到 deepseek-vl2。")
 
 # ── 处理用户输入 ──
-if user_input:
+if send_button and user_input.strip():
     pf = st.session_state.pending_file
+    user_input_text = user_input.strip()
 
     # 构建发送给 AI 的消息
     if pf and not pf.get("error"):
-        ai_message = build_message_with_file(pf, user_input)
+        ai_message = build_message_with_file(pf, user_input_text)
         # 用于界面显示（纯文字版，不含 base64）
         if pf["type"] == "image":
             display_content = [
                 {"type": "image_url", "image_url": {"url": f"data:{pf['image_mime']};base64,{pf['image_b64']}"}},
-                {"type": "text", "text": user_input},
+                {"type": "text", "text": user_input_text},
             ]
-            save_content = f"[图片: {pf['filename']}]\n{user_input}"
+            save_content = f"[图片: {pf['filename']}]\n{user_input_text}"
         else:
-            display_content = user_input
-            save_content = f"[文件: {pf['filename']}]\n{user_input}"
+            display_content = user_input_text
+            save_content = f"[文件: {pf['filename']}]\n{user_input_text}"
     else:
-        ai_message     = {"role": "user", "content": user_input}
-        display_content = user_input
-        save_content    = user_input
+        ai_message     = {"role": "user", "content": user_input_text}
+        display_content = user_input_text
+        save_content    = user_input_text
 
     # 加入内存消息列表（用于显示）
     display_message = {"role": "user", "content": display_content}
@@ -307,7 +370,7 @@ if user_input:
 
     # 第一条消息自动命名会话
     if len(st.session_state.messages) == 1:
-        auto_title_from_first_message(st.session_state.current_session_id, user_input)
+        auto_title_from_first_message(st.session_state.current_session_id, user_input_text)
 
     # 展示用户消息
     with st.chat_message("user"):
@@ -355,5 +418,7 @@ if user_input:
         st.session_state.messages.append({"role": "assistant", "content": reply})
         save_message(st.session_state.current_session_id, "assistant", reply)
 
-    # 发送后清空待上传文件
+    # 发送后清空输入和待上传文件
+    st.session_state.user_input_text = ""
     st.session_state.pending_file = None
+    st.rerun()
