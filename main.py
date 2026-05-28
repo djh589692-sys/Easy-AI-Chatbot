@@ -225,20 +225,15 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         render_message(message)
 
-# ── 文件上传区域 ──
-# 放在输入框上方，布局更清晰
-col_upload, col_spacer = st.columns([1, 15])
-with col_upload:
-    uploaded_file = st.file_uploader(
-        label="📎 上传文件",
-        type=SUPPORTED_EXTENSIONS,
-        label_visibility="collapsed",
-        key="file_uploader",
-        accept_multiple_files=False,
-        help="支持 PDF、图片、CSV、Excel、代码、文本等格式"
-    )
-    # 添加上传按钮提示
-    st.caption("📎 上传")
+# ── 文件上传区（输入框上方） ──
+st.markdown("#### 📎 上传文件（可选）")
+
+uploaded_file = st.file_uploader(
+    label="支持 PDF、图片、CSV、Excel、代码、文本",
+    type=SUPPORTED_EXTENSIONS,
+    label_visibility="collapsed",
+    key="file_uploader",
+)
 
 # 处理新上传的文件
 if uploaded_file is not None:
@@ -257,15 +252,15 @@ if st.session_state.pending_file is not None:
         st.session_state.pending_file = None
     else:
         with st.container(border=True):
-            col_prev, col_clear = st.columns([10, 1])
+            col_prev, col_clear = st.columns([8, 1])
             with col_prev:
-                st.markdown(f"**📎 {pf['display']}**")
+                st.caption(pf["display"])
                 # 图片类型额外展示缩略图
                 if pf["type"] == "image":
                     import base64
                     img_bytes = base64.b64decode(pf["image_b64"])
                     st.image(img_bytes, width=300)
-                # 文字类型展示前300字符预览
+                # 文字类型展示前200字符预览
                 elif pf.get("context_text"):
                     preview = pf["context_text"][:300].replace("\n", " ")
                     st.caption(f"内容预览：{preview}…")
@@ -279,7 +274,7 @@ if st.session_state.pending_file is not None:
             st.info("💡 图片分析需要视觉模型，请切换到 deepseek-vl2。")
 
 # ── 聊天输入 ──
-user_input = st.chat_input("输入问题...")
+user_input = st.chat_input("输入问题，或上传文件后提问...")
 
 if user_input:
     pf = st.session_state.pending_file
