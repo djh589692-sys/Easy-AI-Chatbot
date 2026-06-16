@@ -40,7 +40,6 @@ MODEL_OPTIONS = {
     "deepseek-chat":  "DeepSeek Chat（通用对话，推荐）",
     "deepseek-coder": "DeepSeek Coder（代码专用）",
     "deepseek-r1":    "DeepSeek R1（推理模型）",
-    "deepseek-vl2":   "DeepSeek VL2（视觉模型，支持图片）",
 }
 
 SUPPORTED_EXTENSIONS = [
